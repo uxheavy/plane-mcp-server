@@ -8,6 +8,8 @@ from fastmcp.server.dependencies import get_access_token
 from fastmcp.utilities.logging import get_logger
 from plane import PlaneClient
 
+from plane_mcp.gateway import PlaneGatewayTransport
+
 logger = get_logger(__name__)
 
 
@@ -57,15 +59,29 @@ def get_plane_client_context() -> PlaneClientContext:
         else:
             access_token = token
 
+    use_gateway = os.getenv("PLANE_MCP_USE_GATEWAY", "true").lower() not in {"0", "false", "no"}
+    gateway_transport = (
+        PlaneGatewayTransport(
+            base_url=base_url,
+            workspace_slug=workspace_slug,
+            api_key=api_key or None,
+            access_token=access_token,
+        )
+        if use_gateway
+        else None
+    )
+
     if access_token:
         client = PlaneClient(
             base_url=base_url,
             access_token=access_token,
+            gateway_transport=gateway_transport,
         )
     else:
         client = PlaneClient(
             base_url=base_url,
             api_key=api_key,
+            gateway_transport=gateway_transport,
         )
 
     return PlaneClientContext(

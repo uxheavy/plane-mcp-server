@@ -13,7 +13,7 @@ keywords = ["mcp", "plane", "fastmcp", "ai", "automation"]
 
 dependencies = [
     "fastmcp==3.2.0",
-    "plane-sdk==0.2.20",
+    "plane-sdk @ git+https://github.com/uxheavy/plane-python-sdk.git@4403116b3601a29d7a2c507c8bef1db768574142",
     "py-key-value-aio[redis]>=0.4.4,<0.5.0",
     "mcp==1.26.0",
     "PyJWT>=2.12.0",
