@@ -328,6 +328,11 @@ class PlaneGatewayTransport:
             payload["params"] = dict(params)
         if "search" in payload and "query" not in payload:
             payload["query"] = payload.pop("search")
+        nested_params = payload.get("params")
+        if isinstance(nested_params, dict) and "search" in nested_params and "query" not in payload:
+            payload["query"] = nested_params.pop("search")
+            if not nested_params:
+                payload.pop("params")
         if "issues" in payload and "work_item_ids" not in payload:
             payload["work_item_ids"] = payload.pop("issues")
         if "relation_definition_type" in payload and "relation_definition_label" not in payload:

@@ -127,6 +127,111 @@ def test_transport_posts_gateway_envelope_with_auth_bound_workspace() -> None:
     assert "caller" not in request["input"]
 
 
+def test_transport_normalizes_nested_search_without_changing_adjacent_params() -> None:
+    session = FakeSession(envelope("work_item.search", {"issues": []}))
+    transport = PlaneGatewayTransport(
+        base_url="https://plane.example",
+        workspace_slug="acme",
+        api_key="key",
+        session=session,
+        call_id="call-1",
+    )
+
+    result = transport.request(
+        "GET",
+        "/workspaces/acme/work-items/search",
+        params={
+            "search": "Gateway",
+            "expand": "project",
+            "fields": "id,name",
+            "external_id": "external-1",
+            "external_source": "crm",
+            "order_by": "-updated_at",
+            "per_page": 20,
+            "cursor": "cursor:1",
+        },
+    )
+
+    assert result == []
+    _, request, _ = session.calls[0]
+    assert request["input"] == {
+        "query": "Gateway",
+        "params": {
+            "expand": "project",
+            "fields": "id,name",
+            "external_id": "external-1",
+            "external_source": "crm",
+            "order_by": "-updated_at",
+            "per_page": 20,
+            "cursor": "cursor:1",
+        },
+    }
+
+
+def test_transport_keeps_existing_top_level_search_compatibility() -> None:
+    session = FakeSession(envelope("work_item.search", {"issues": []}))
+    transport = PlaneGatewayTransport(
+        base_url="https://plane.example",
+        workspace_slug="acme",
+        api_key="key",
+        session=session,
+    )
+
+    assert transport.request("GET", "/workspaces/acme/work-items/search", data={"search": "Gateway"}) == []
+    _, request, _ = session.calls[0]
+    assert request["input"] == {"query": "Gateway"}
+
+
+def test_transport_preserves_empty_nested_search_as_an_empty_query() -> None:
+    session = FakeSession(envelope("work_item.search", {"issues": []}))
+    transport = PlaneGatewayTransport(
+        base_url="https://plane.example",
+        workspace_slug="acme",
+        api_key="key",
+        session=session,
+    )
+
+    assert transport.request("GET", "/workspaces/acme/work-items/search", params={"search": ""}) == []
+    _, request, _ = session.calls[0]
+    assert request["input"] == {"query": ""}
+
+
+def test_transport_preserves_gateway_error_for_invalid_nested_search() -> None:
+    session = FakeSession(failure_envelope("work_item.search", "VALIDATION_ERROR", "Invalid query"), status_code=400)
+    transport = PlaneGatewayTransport(
+        base_url="https://plane.example",
+        workspace_slug="acme",
+        api_key="key",
+        session=session,
+    )
+
+    with pytest.raises(HttpError) as invalid:
+        transport.request("GET", "/workspaces/acme/work-items/search", params={"search": None})
+
+    assert invalid.value.status_code == 400
+    assert invalid.value.response == {"code": "VALIDATION_ERROR", "message": "Invalid query"}
+    _, request, _ = session.calls[0]
+    assert request["input"] == {"query": None}
+
+
+def test_transport_normalizes_search_on_a_replayed_receipt_with_stable_metadata() -> None:
+    session = FakeSession(envelope("work_item.search", {"issues": []}, replayed=True))
+    transport = PlaneGatewayTransport(
+        base_url="https://plane.example",
+        workspace_slug="acme",
+        access_token="oauth-token",
+        session=session,
+        call_id="call-1",
+    )
+
+    assert transport.request("GET", "/workspaces/acme/work-items/search", params={"search": "Gateway"}) == []
+    _, request, headers = session.calls[0]
+    assert request["input"] == {"query": "Gateway"}
+    assert request["idempotency_key"] == "mcp:call-1:1"
+    assert request["correlation_id"] == "mcp:call-1"
+    assert headers["Authorization"] == "Bearer oauth-token"
+
+
 def test_transport_rejects_workspace_substitution_and_unmapped_actions() -> None:
     session = FakeSession(envelope("user.me", {"user": {"id": "u1"}}))
     transport = PlaneGatewayTransport(
