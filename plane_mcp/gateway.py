@@ -39,6 +39,8 @@ class GatewayRoute:
     result_key: str | None
     result_mode: str = "value"
     result_shape: str | None = None
+    input_aliases: Mapping[str, str] | None = None
+    input_defaults: Mapping[str, Any] | None = None
 
     def match(self, method: str, endpoint: str) -> dict[str, str] | None:
         expected = self.template.strip("/").split("/")
@@ -61,8 +63,19 @@ def _route(
     result_key: str | None,
     result_mode: str = "value",
     result_shape: str | None = None,
+    input_aliases: Mapping[str, str] | None = None,
+    input_defaults: Mapping[str, Any] | None = None,
 ) -> GatewayRoute:
-    return GatewayRoute(method, template, operation_id, result_key, result_mode, result_shape)
+    return GatewayRoute(
+        method,
+        template,
+        operation_id,
+        result_key,
+        result_mode,
+        result_shape,
+        input_aliases,
+        input_defaults,
+    )
 
 
 # One exact route family for each generated gateway operation.  Alternate
@@ -75,6 +88,24 @@ GATEWAY_ROUTES: tuple[GatewayRoute, ...] = (
     _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.retrieve", "work_item"),
     _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.update", "work_item"),
     _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.delete", "deleted", "none"),
+    _route(
+        "POST",
+        "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/archive",
+        "work_item.archive",
+        "work_item",
+        "none",
+        input_aliases={"issue_id": "work_item_id"},
+        input_defaults={"archive": True},
+    ),
+    _route(
+        "DELETE",
+        "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/unarchive",
+        "work_item.archive",
+        "work_item",
+        "none",
+        input_aliases={"issue_id": "work_item_id"},
+        input_defaults={"archive": False},
+    ),
     _route("GET", "/workspaces/{workspace_slug}/work-items/search", "work_item.search", "issues"),
     _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/activities", "work_item_activity.list", "activities"),
     _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/activities/{activity_id}", "work_item_activity.retrieve", "activity"),
@@ -205,8 +236,8 @@ SPECIAL_OPERATION_IDS = frozenset(
     }
 )
 SUPPORTED_OPERATION_IDS = frozenset(route.operation_id for route in GATEWAY_ROUTES) | SPECIAL_OPERATION_IDS
-if len(SUPPORTED_OPERATION_IDS) != 64:
-    raise RuntimeError("The MCP gateway route table must cover exactly 64 registered operations")
+if len(SUPPORTED_OPERATION_IDS) != 65:
+    raise RuntimeError("The MCP gateway route table must cover exactly 65 registered operations")
 
 
 def _json_payload(response: requests.Response) -> Mapping[str, Any]:
@@ -269,12 +300,20 @@ class PlaneGatewayTransport:
         )
 
     @staticmethod
-    def _input(captures: Mapping[str, str], data: Any, params: Mapping[str, Any] | None) -> dict[str, Any]:
+    def _input(
+        captures: Mapping[str, str],
+        data: Any,
+        params: Mapping[str, Any] | None,
+        *,
+        aliases: Mapping[str, str] | None = None,
+        defaults: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         payload: dict[str, Any] = {}
-        aliases = {"issue_id": "issue_id"}
         for key, value in captures.items():
             if key != "workspace_slug":
-                payload[aliases.get(key, key)] = value
+                payload[(aliases or {}).get(key, key)] = value
+        if defaults:
+            payload.update(defaults)
         if isinstance(data, Mapping):
             if {"caller", "workspace_slug", "_caller_id"} & set(data):
                 raise GatewayCompatibilityError(
@@ -325,13 +364,20 @@ class PlaneGatewayTransport:
     ) -> Any:
         route, captures = self._find_route(method, endpoint)
         self._request_number += 1
+        input_payload = self._input(
+            captures,
+            data,
+            params,
+            aliases=route.input_aliases,
+            defaults=route.input_defaults,
+        )
         envelope = {
             "schema_version": SCHEMA_VERSION,
             "operation_id": route.operation_id,
             "workspace_slug": self.workspace_slug,
             "idempotency_key": f"mcp:{self.call_id}:{self._request_number}",
             "correlation_id": f"mcp:{self.call_id}",
-            "input": self._input(captures, data, params),
+            "input": input_payload,
         }
         headers = {"Content-Type": "application/json"}
         if self.api_key:
@@ -373,7 +419,7 @@ class PlaneGatewayTransport:
         if len(encoded) > 16 * 1024:
             raise GatewayCompatibilityError("MCP_GATEWAY_RESULT_TOO_LARGE", "The gateway result exceeds the bounded MCP response contract.")
         if isinstance(value, Mapping) and "results" in value and isinstance(value["results"], list):
-            requested = self._input(captures, data, params).get("per_page")
+            requested = input_payload.get("per_page")
             if requested is not None and (isinstance(requested, bool) or not isinstance(requested, int) or not 1 <= requested <= MAX_PAGE_SIZE):
                 raise GatewayCompatibilityError("MCP_PAGE_BOUNDS_INVALID", "The public page size must be between 1 and 1000.", status_code=400)
             if requested is not None and len(value["results"]) > requested:
