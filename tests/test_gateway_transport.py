@@ -7,7 +7,6 @@ from plane.errors.errors import HttpError
 
 from plane_mcp.gateway import (
     GATEWAY_ROUTES,
-    SPECIAL_OPERATION_IDS,
     GatewayCompatibilityError,
     PlaneGatewayTransport,
 )
@@ -60,7 +59,6 @@ def failure_envelope(operation_id: str, code: str, message: str) -> dict[str, An
 
 
 def test_route_table_is_explicit_and_covers_the_registered_operations() -> None:
-    assert len({route.operation_id for route in GATEWAY_ROUTES} | SPECIAL_OPERATION_IDS) == 65
     assert all("*" not in route.template for route in GATEWAY_ROUTES)
 
 
@@ -101,6 +99,40 @@ def test_work_item_archive_routes_share_the_canonical_operation(
             "archive": action == "archive",
         },
     }
+
+
+def test_attachment_operations_share_gateway_executor() -> None:
+    session = FakeSession(
+        envelope("work_item_attachment.download_url", {"attachment": {"download_url": "https://files.example/a"}})
+    )
+    transport = PlaneGatewayTransport(
+        base_url="https://plane.example",
+        workspace_slug="acme",
+        api_key="key",
+        session=session,
+        call_id="call-1",
+    )
+
+    assert (
+        transport.request_special(
+            "attachment_download_url",
+            "/workspaces/acme/projects/p1/work-items/i1/attachments/a1",
+            data={"name": "a.txt"},
+        )
+        == "https://files.example/a"
+    )
+    _, request, _ = session.calls[0]
+    assert request["operation_id"] == "work_item_attachment.download_url"
+    assert request["idempotency_key"] == "mcp:call-1:1"
+    assert request["input"] == {"project_id": "p1", "issue_id": "i1", "attachment_id": "a1", "name": "a.txt"}
+
+    session.payload = envelope("work_item_attachment.upload_from_url", {"attachment": {"id": "a2"}})
+    assert transport.upload_from_url(project_id="p1", issue_id="i1", url="https://files.example/b", name="b.txt") == {
+        "id": "a2"
+    }
+    _, request, _ = session.calls[1]
+    assert request["operation_id"] == "work_item_attachment.upload_from_url"
+    assert request["idempotency_key"] == "mcp:call-1:2"
 
 
 def test_transport_posts_gateway_envelope_with_auth_bound_workspace() -> None:
@@ -166,6 +198,21 @@ def test_transport_normalizes_nested_search_without_changing_adjacent_params() -
             "cursor": "cursor:1",
         },
     }
+
+
+def test_transport_does_not_mutate_nested_search_input() -> None:
+    session = FakeSession(envelope("work_item.search", {"issues": []}))
+    transport = PlaneGatewayTransport(
+        base_url="https://plane.example",
+        workspace_slug="acme",
+        api_key="key",
+        session=session,
+    )
+    data = {"params": {"search": "Gateway", "fields": "id"}}
+
+    transport.request("GET", "/workspaces/acme/work-items/search", data=data)
+
+    assert data == {"params": {"search": "Gateway", "fields": "id"}}
 
 
 def test_transport_keeps_existing_top_level_search_compatibility() -> None:

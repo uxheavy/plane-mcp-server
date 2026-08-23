@@ -56,39 +56,17 @@ class GatewayRoute:
         return captures
 
 
-def _route(
-    method: str,
-    template: str,
-    operation_id: str,
-    result_key: str | None,
-    result_mode: str = "value",
-    result_shape: str | None = None,
-    input_aliases: Mapping[str, str] | None = None,
-    input_defaults: Mapping[str, Any] | None = None,
-) -> GatewayRoute:
-    return GatewayRoute(
-        method,
-        template,
-        operation_id,
-        result_key,
-        result_mode,
-        result_shape,
-        input_aliases,
-        input_defaults,
-    )
-
-
 # One exact route family for each generated gateway operation.  Alternate
 # official SDK endpoints (lite/archived pages) are listed beside their same
 # semantic operation, never inferred by a wildcard.
 GATEWAY_ROUTES: tuple[GatewayRoute, ...] = (
-    _route("GET", "/users/me", "user.me", "user"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items", "work_item.list", "work_items"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/work-items", "work_item.create", "work_item"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.retrieve", "work_item"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.update", "work_item"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.delete", "deleted", "none"),
-    _route(
+    GatewayRoute("GET", "/users/me", "user.me", "user"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items", "work_item.list", "work_items"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/work-items", "work_item.create", "work_item"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.retrieve", "work_item"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.update", "work_item"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}", "work_item.delete", "deleted", "none"),
+    GatewayRoute(
         "POST",
         "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/archive",
         "work_item.archive",
@@ -97,7 +75,7 @@ GATEWAY_ROUTES: tuple[GatewayRoute, ...] = (
         input_aliases={"issue_id": "work_item_id"},
         input_defaults={"archive": True},
     ),
-    _route(
+    GatewayRoute(
         "DELETE",
         "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/unarchive",
         "work_item.archive",
@@ -106,125 +84,98 @@ GATEWAY_ROUTES: tuple[GatewayRoute, ...] = (
         input_aliases={"issue_id": "work_item_id"},
         input_defaults={"archive": False},
     ),
-    _route("GET", "/workspaces/{workspace_slug}/work-items/search", "work_item.search", "issues"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/activities", "work_item_activity.list", "activities"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/activities/{activity_id}", "work_item_activity.retrieve", "activity"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/relations", "work_item_relation.list", "relations"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/relations", "work_item_relation.create", "relations"),
-    _route(
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/work-items/search", "work_item.search", "issues"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/activities", "work_item_activity.list", "activities"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/activities/{activity_id}", "work_item_activity.retrieve", "activity"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/relations", "work_item_relation.list", "relations"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/relations", "work_item_relation.create", "relations"),
+    GatewayRoute(
         "GET",
         "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/dependencies",
         "work_item_relation.list",
         "relations",
         result_shape="dependency_list",
     ),
-    _route(
-        "GET",
-        "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/dependencies/",
-        "work_item_relation.list",
-        "relations",
-        result_shape="dependency_list",
-    ),
-    _route(
+    GatewayRoute(
         "POST",
         "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/dependencies",
         "work_item_relation.create",
         "relations",
         result_shape="relation_list",
     ),
-    _route(
-        "POST",
-        "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/dependencies/",
-        "work_item_relation.create",
-        "relations",
-        result_shape="relation_list",
-    ),
-    _route(
+    GatewayRoute(
         "GET",
         "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/work-item-relations",
         "work_item_relation.list",
         "relations",
     ),
-    _route(
-        "GET",
-        "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/work-item-relations/",
-        "work_item_relation.list",
-        "relations",
-    ),
-    _route(
+    GatewayRoute(
         "POST",
         "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/work-item-relations",
         "work_item_relation.create",
         "relations",
         result_shape="relation_list",
     ),
-    _route(
-        "POST",
-        "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/work-item-relations/",
-        "work_item_relation.create",
-        "relations",
-        result_shape="relation_list",
-    ),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/cycles", "cycle.list", "cycles"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/cycles-lite", "cycle.list", "cycles"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/archived-cycles", "cycle.list", "cycles"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/cycles", "cycle.create", "cycle"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}", "cycle.retrieve", "cycle"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}", "cycle.update", "cycle"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}", "cycle.delete", "deleted", "none"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}/cycle-issues", "cycle.work_item.list", "work_items"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}/transfer-issues", "cycle.transfer", "message"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/modules", "module.list", "modules"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/modules-lite", "module.list", "modules"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/archived-modules", "module.list", "modules"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/modules", "module.create", "module"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/modules/{module_id}", "module.retrieve", "module"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/modules/{module_id}", "module.update", "module"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/modules/{module_id}", "module.delete", "deleted", "none"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/modules/{module_id}/module-issues", "module.work_item.list", "work_items"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues", "intake.list", "intake_work_items"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues", "intake.create", "intake_work_item"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues/{issue_id}", "intake.retrieve", "intake_work_item"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues/{issue_id}", "intake.update", "intake_work_item"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues/{issue_id}", "intake.delete", "deleted", "none"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/labels", "label.list", "labels"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/labels", "label.create", "label"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/labels/{label_id}", "label.retrieve", "label"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/labels/{label_id}", "label.update", "label"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/labels/{label_id}", "label.delete", "deleted", "none"),
-    _route("GET", "/workspaces/{workspace_slug}/projects", "project.list", "projects"),
-    _route("GET", "/workspaces/{workspace_slug}/projects-lite", "project.list", "projects"),
-    _route("POST", "/workspaces/{workspace_slug}/projects", "project.create", "project"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}", "project.retrieve", "project"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}", "project.update", "project"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}", "project.delete", "deleted", "none"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/states", "state.list", "states"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/states", "state.create", "state"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/states/{state_id}", "state.retrieve", "state"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/states/{state_id}", "state.update", "state"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/states/{state_id}", "state.delete", "deleted", "none"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments", "comment.list", "comments"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments/{comment_id}", "comment.retrieve", "comment"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments", "comment.create", "comment"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments/{comment_id}", "comment.update", "comment"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments/{comment_id}", "comment.delete", "deleted", "none"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links", "link.list", "links"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links/{link_id}", "link.retrieve", "link"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links", "link.create", "link"),
-    _route("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links/{link_id}", "link.update", "link"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links/{link_id}", "link.delete", "deleted", "none"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/pages", "page.list", "pages"),
-    _route("GET", "/workspaces/{workspace_slug}/pages", "page.list", "pages"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/pages/{page_id}", "page.retrieve", "page"),
-    _route("GET", "/workspaces/{workspace_slug}/pages/{page_id}", "page.retrieve", "page"),
-    _route("POST", "/workspaces/{workspace_slug}/projects/{project_id}/pages", "page.create", "page"),
-    _route("POST", "/workspaces/{workspace_slug}/pages", "page.create", "page"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/project-members", "project_member.list", "members"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/project-members-lite", "project_member.list", "members"),
-    _route("GET", "/workspaces/{workspace_slug}/members", "workspace_member.list", "members"),
-    _route("GET", "/workspaces/{workspace_slug}/members-lite", "workspace_member.list", "members"),
-    _route("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/attachments", "work_item_attachment.list", "attachments"),
-    _route("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/attachments/{attachment_id}", "work_item_attachment.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/cycles", "cycle.list", "cycles"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/cycles-lite", "cycle.list", "cycles"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/archived-cycles", "cycle.list", "cycles"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/cycles", "cycle.create", "cycle"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}", "cycle.retrieve", "cycle"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}", "cycle.update", "cycle"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}", "cycle.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}/cycle-issues", "cycle.work_item.list", "work_items"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/cycles/{cycle_id}/transfer-issues", "cycle.transfer", "message"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/modules", "module.list", "modules"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/modules-lite", "module.list", "modules"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/archived-modules", "module.list", "modules"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/modules", "module.create", "module"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/modules/{module_id}", "module.retrieve", "module"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/modules/{module_id}", "module.update", "module"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/modules/{module_id}", "module.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/modules/{module_id}/module-issues", "module.work_item.list", "work_items"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues", "intake.list", "intake_work_items"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues", "intake.create", "intake_work_item"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues/{issue_id}", "intake.retrieve", "intake_work_item"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues/{issue_id}", "intake.update", "intake_work_item"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/intake-issues/{issue_id}", "intake.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/labels", "label.list", "labels"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/labels", "label.create", "label"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/labels/{label_id}", "label.retrieve", "label"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/labels/{label_id}", "label.update", "label"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/labels/{label_id}", "label.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects", "project.list", "projects"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects-lite", "project.list", "projects"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects", "project.create", "project"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}", "project.retrieve", "project"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}", "project.update", "project"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}", "project.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/states", "state.list", "states"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/states", "state.create", "state"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/states/{state_id}", "state.retrieve", "state"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/states/{state_id}", "state.update", "state"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/states/{state_id}", "state.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments", "comment.list", "comments"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments/{comment_id}", "comment.retrieve", "comment"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments", "comment.create", "comment"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments/{comment_id}", "comment.update", "comment"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/comments/{comment_id}", "comment.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links", "link.list", "links"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links/{link_id}", "link.retrieve", "link"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links", "link.create", "link"),
+    GatewayRoute("PATCH", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links/{link_id}", "link.update", "link"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/links/{link_id}", "link.delete", "deleted", "none"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/pages", "page.list", "pages"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/pages", "page.list", "pages"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/pages/{page_id}", "page.retrieve", "page"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/pages/{page_id}", "page.retrieve", "page"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/projects/{project_id}/pages", "page.create", "page"),
+    GatewayRoute("POST", "/workspaces/{workspace_slug}/pages", "page.create", "page"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/project-members", "project_member.list", "members"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/project-members-lite", "project_member.list", "members"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/members", "workspace_member.list", "members"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/members-lite", "workspace_member.list", "members"),
+    GatewayRoute("GET", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/attachments", "work_item_attachment.list", "attachments"),
+    GatewayRoute("DELETE", "/workspaces/{workspace_slug}/projects/{project_id}/work-items/{issue_id}/attachments/{attachment_id}", "work_item_attachment.delete", "deleted", "none"),
 )
 
 
@@ -330,8 +281,11 @@ class PlaneGatewayTransport:
             payload["query"] = payload.pop("search")
         nested_params = payload.get("params")
         if isinstance(nested_params, dict) and "search" in nested_params and "query" not in payload:
+            nested_params = dict(nested_params)
             payload["query"] = nested_params.pop("search")
-            if not nested_params:
+            if nested_params:
+                payload["params"] = nested_params
+            else:
                 payload.pop("params")
         if "issues" in payload and "work_item_ids" not in payload:
             payload["work_item_ids"] = payload.pop("issues")
@@ -359,26 +313,20 @@ class PlaneGatewayTransport:
                 status_code=502,
             )
 
-    def request(
+    def _execute(
         self,
-        method: str,
-        endpoint: str,
+        operation_id: str,
+        input_payload: Mapping[str, Any],
         *,
-        data: Mapping[str, Any] | list[Any] | None = None,
-        params: Mapping[str, Any] | None = None,
+        result_key: str | None,
+        result_mode: str = "value",
+        result_shape: str | None = None,
+        invalid_result_message: str = "Plane gateway returned a result outside the SDK compatibility contract.",
     ) -> Any:
-        route, captures = self._find_route(method, endpoint)
         self._request_number += 1
-        input_payload = self._input(
-            captures,
-            data,
-            params,
-            aliases=route.input_aliases,
-            defaults=route.input_defaults,
-        )
         envelope = {
             "schema_version": SCHEMA_VERSION,
-            "operation_id": route.operation_id,
+            "operation_id": operation_id,
             "workspace_slug": self.workspace_slug,
             "idempotency_key": f"mcp:{self.call_id}:{self._request_number}",
             "correlation_id": f"mcp:{self.call_id}",
@@ -394,25 +342,21 @@ class PlaneGatewayTransport:
         except requests.RequestException as exc:
             raise HttpError("Plane gateway request failed", 503, {"code": "UPSTREAM_FAILURE"}) from exc
         payload = _json_payload(response)
-        self._validate_receipt(payload, route.operation_id)
+        self._validate_receipt(payload, operation_id)
         if not payload.get("ok"):
             error = payload.get("error")
             if not isinstance(error, Mapping):
                 raise GatewayCompatibilityError("INTERNAL_ERROR", "Plane gateway returned an invalid error envelope.", status_code=502)
             raise HttpError(str(error.get("message", "The operation could not be completed.")), response.status_code, dict(error))
-        if route.result_mode == "none":
+        if result_mode == "none":
             return None
         result = payload.get("result")
-        if not isinstance(result, Mapping) or route.result_key is None or route.result_key not in result:
-            raise GatewayCompatibilityError(
-                "MCP_GATEWAY_RESULT_INVALID",
-                "Plane gateway returned a result outside the SDK compatibility contract.",
-                status_code=502,
-            )
-        value = result[route.result_key]
-        if route.result_shape == "relation_list" and isinstance(value, Mapping):
+        if not isinstance(result, Mapping) or result_key is None or result_key not in result:
+            raise GatewayCompatibilityError("MCP_GATEWAY_RESULT_INVALID", invalid_result_message, status_code=502)
+        value = result[result_key]
+        if result_shape == "relation_list" and isinstance(value, Mapping):
             value = value.get("relations", [])
-        elif route.result_shape == "dependency_list" and isinstance(value, Mapping):
+        elif result_shape == "dependency_list" and isinstance(value, Mapping):
             value = {
                 key: [
                     item.get("issue_id", item) if isinstance(item, Mapping) else item
@@ -420,6 +364,33 @@ class PlaneGatewayTransport:
                 ]
                 for key, items in value.items()
             }
+        return value
+
+    def request(
+        self,
+        method: str,
+        endpoint: str,
+        *,
+        data: Mapping[str, Any] | list[Any] | None = None,
+        params: Mapping[str, Any] | None = None,
+    ) -> Any:
+        route, captures = self._find_route(method, endpoint)
+        input_payload = self._input(
+            captures,
+            data,
+            params,
+            aliases=route.input_aliases,
+            defaults=route.input_defaults,
+        )
+        value = self._execute(
+            route.operation_id,
+            input_payload,
+            result_key=route.result_key,
+            result_mode=route.result_mode,
+            result_shape=route.result_shape,
+        )
+        if route.result_mode == "none":
+            return value
         encoded = json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         if len(encoded) > 16 * 1024:
             raise GatewayCompatibilityError("MCP_GATEWAY_RESULT_TOO_LARGE", "The gateway result exceeds the bounded MCP response contract.")
@@ -453,30 +424,12 @@ class PlaneGatewayTransport:
             operation_id, result_key = "work_item_attachment.read", "attachment_read"
         else:
             raise GatewayCompatibilityError("MCP_ACTION_GATEWAY_MAPPING_UNAVAILABLE", "The SDK special action has no exact gateway mapping.")
-        self._request_number += 1
-        envelope = {
-            "schema_version": SCHEMA_VERSION,
-            "operation_id": operation_id,
-            "workspace_slug": self.workspace_slug,
-            "idempotency_key": f"mcp:{self.call_id}:{self._request_number}",
-            "correlation_id": f"mcp:{self.call_id}",
-            "input": self._input(captures, data, None),
-        }
-        headers = {"Content-Type": "application/json"}
-        headers["X-Api-Key" if self.api_key else "Authorization"] = self.api_key or f"Bearer {self.access_token}"
-        try:
-            response = self.session.post(self.gateway_url, headers=headers, json=envelope, timeout=30)
-        except requests.RequestException as exc:
-            raise HttpError("Plane gateway request failed", 503, {"code": "UPSTREAM_FAILURE"}) from exc
-        payload = _json_payload(response)
-        self._validate_receipt(payload, operation_id)
-        if not payload.get("ok"):
-            error = payload.get("error")
-            raise HttpError(str(error.get("message", "The operation could not be completed.")), response.status_code, dict(error or {}))
-        result = payload.get("result")
-        if not isinstance(result, Mapping) or result_key not in result:
-            raise GatewayCompatibilityError("MCP_GATEWAY_RESULT_INVALID", "The attachment gateway result is invalid.", status_code=502)
-        value = result[result_key]
+        value = self._execute(
+            operation_id,
+            self._input(captures, data, None),
+            result_key=result_key,
+            invalid_result_message="The attachment gateway result is invalid.",
+        )
         if action == "attachment_download_url" and isinstance(value, Mapping):
             return value.get("download_url")
         return value
@@ -484,27 +437,9 @@ class PlaneGatewayTransport:
     def upload_from_url(self, *, project_id: str, issue_id: str, url: str, name: str | None) -> Any:
         """Use the gateway-owned bounded public URL attachment operation."""
 
-        self._request_number += 1
-        envelope = {
-            "schema_version": SCHEMA_VERSION,
-            "operation_id": "work_item_attachment.upload_from_url",
-            "workspace_slug": self.workspace_slug,
-            "idempotency_key": f"mcp:{self.call_id}:{self._request_number}",
-            "correlation_id": f"mcp:{self.call_id}",
-            "input": {"project_id": project_id, "issue_id": issue_id, "url": url, "name": name},
-        }
-        headers = {"Content-Type": "application/json"}
-        headers["X-Api-Key" if self.api_key else "Authorization"] = self.api_key or f"Bearer {self.access_token}"
-        try:
-            response = self.session.post(self.gateway_url, headers=headers, json=envelope, timeout=30)
-        except requests.RequestException as exc:
-            raise HttpError("Plane gateway request failed", 503, {"code": "UPSTREAM_FAILURE"}) from exc
-        payload = _json_payload(response)
-        self._validate_receipt(payload, "work_item_attachment.upload_from_url")
-        if not payload.get("ok"):
-            error = payload.get("error")
-            raise HttpError(str(error.get("message", "The operation could not be completed.")), response.status_code, dict(error or {}))
-        result = payload.get("result")
-        if not isinstance(result, Mapping) or "attachment" not in result:
-            raise GatewayCompatibilityError("MCP_GATEWAY_RESULT_INVALID", "The attachment gateway result is invalid.", status_code=502)
-        return result["attachment"]
+        return self._execute(
+            "work_item_attachment.upload_from_url",
+            {"project_id": project_id, "issue_id": issue_id, "url": url, "name": name},
+            result_key="attachment",
+            invalid_result_message="The attachment gateway result is invalid.",
+        )
