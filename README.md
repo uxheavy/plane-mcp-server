@@ -377,7 +377,8 @@ ruff check plane_mcp/
 
 ## License
 
-MIT License - see LICENSE for details.
+This modified fork is distributed under the [MIT License](LICENSE). See
+[NOTICE](NOTICE) for attribution.
 
 ## Contributing
 
@@ -421,4 +422,3 @@ If you were using the previous Node.js-based `@makeplane/plane-mcp-server`, your
 ```
 
 **Please migrate to the new Python-based configuration shown in the Usage section above.**
-
