@@ -231,14 +231,23 @@ def register_work_item_attachment_tools(mcp: FastMCP) -> None:
 
         client, workspace_slug = get_plane_client_context()
         try:
-            attachment = client.work_items.attachments.upload_from_bytes(
-                workspace_slug=workspace_slug,
-                project_id=project_id,
-                work_item_id=work_item_id,
-                file_bytes=file_bytes,
-                name=filename,
-                content_type=content_type,
-            )
+            gateway_upload = getattr(client.config.gateway_transport, "upload_from_url", None)
+            if gateway_upload is not None:
+                attachment = gateway_upload(
+                    project_id=project_id,
+                    issue_id=work_item_id,
+                    url=url,
+                    name=filename,
+                )
+            else:
+                attachment = client.work_items.attachments.upload_from_bytes(
+                    workspace_slug=workspace_slug,
+                    project_id=project_id,
+                    work_item_id=work_item_id,
+                    file_bytes=file_bytes,
+                    name=filename,
+                    content_type=content_type,
+                )
         except HttpError as e:
             raise ValueError(f"Failed to upload attachment: HTTP {e.status_code} — {e.response}") from e
 
@@ -337,14 +346,26 @@ def register_work_item_attachment_tools(mcp: FastMCP) -> None:
                 "For PDFs and Office documents use get_work_item_attachment_download_url."
             )
 
-        # Get a fresh presigned S3 URL and fetch the bytes (no Plane auth to S3).
+        # Get a fresh gateway-authorized presigned S3 URL and fetch the bytes
+        # (no Plane auth to S3).  The gateway read disposition also carries the
+        # server-side bounded read limit.
         try:
-            presigned_url = client.work_items.attachments.get_download_url(
-                workspace_slug=workspace_slug,
-                project_id=project_id,
-                work_item_id=work_item_id,
-                attachment_id=attachment_id,
-            )
+            gateway_read = getattr(client.config.gateway_transport, "request_special", None)
+            if gateway_read is not None:
+                read_metadata = gateway_read(
+                    "attachment_read",
+                    f"/workspaces/{workspace_slug}/projects/{project_id}/work-items/{work_item_id}/attachments/{attachment_id}",
+                )
+                presigned_url = read_metadata["download_url"]
+                gateway_limit = int(read_metadata["max_bytes"])
+            else:
+                presigned_url = client.work_items.attachments.get_download_url(
+                    workspace_slug=workspace_slug,
+                    project_id=project_id,
+                    work_item_id=work_item_id,
+                    attachment_id=attachment_id,
+                )
+                gateway_limit = None
         except HttpError as e:
             raise ValueError(f"Failed to get download URL: HTTP {e.status_code} — {e.response}") from e
 
@@ -358,7 +379,7 @@ def register_work_item_attachment_tools(mcp: FastMCP) -> None:
         size = len(file_bytes)
 
         if is_image:
-            if size > _IMAGE_READ_LIMIT:
+            if size > min(_IMAGE_READ_LIMIT, gateway_limit or _IMAGE_READ_LIMIT):
                 raise ValueError(
                     f"Image {name!r} is {size / 1024 / 1024:.1f} MB, "
                     f"which exceeds the {_IMAGE_READ_LIMIT // 1024 // 1024} MB limit. "
@@ -369,7 +390,7 @@ def register_work_item_attachment_tools(mcp: FastMCP) -> None:
             return Image(data=file_bytes, format=fmt)
 
         # Text path
-        if size > _TEXT_READ_LIMIT:
+        if size > min(_TEXT_READ_LIMIT, gateway_limit or _TEXT_READ_LIMIT):
             raise ValueError(
                 f"Text file {name!r} is {size / 1024 / 1024:.1f} MB, "
                 f"which exceeds the {_TEXT_READ_LIMIT // 1024 // 1024} MB limit. "
